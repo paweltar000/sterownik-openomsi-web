@@ -5,212 +5,480 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>openOMSI Sterownik</title>
   <style>
+    * { box-sizing: border-box; }
     body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #111318;
-      color: #f2f4f8;
       margin: 0;
-      padding: 16px;
+      min-height: 100vh;
+      background: #0d1218;
+      color: #eef2f6;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
     }
     .card {
-      max-width: 520px;
-      margin: 0 auto 16px;
-      background: #1a1f29;
-      border: 1px solid #2c3545;
-      border-radius: 12px;
-      padding: 16px;
-    }
-    label { display: block; font-size: 13px; color: #b6c0d1; margin-top: 10px; }
-    input {
       width: 100%;
-      box-sizing: border-box;
-      padding: 10px 12px;
-      margin-top: 4px;
-      border-radius: 8px;
-      border: 1px solid #3c485e;
-      background: #0f131a;
-      color: #fff;
-      font-size: 15px;
+      max-width: 680px;
+      background: #171e27;
+      border: 1px solid #26313e;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
     }
-    .row { display: flex; gap: 8px; margin-top: 12px; align-items: center; flex-wrap: wrap; }
-    button {
-      padding: 12px 14px;
-      border-radius: 10px;
-      border: 0;
-      background: #3b82f6;
-      color: #fff;
-      font-weight: 600;
-      cursor: pointer;
-      flex: 1 1 45%;
+    .login-card {
+      max-width: 420px;
+      margin-top: 40px;
     }
-    button.secondary { background: #334155; flex: 0 0 auto; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .badge {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 13px;
+    h1 {
+      margin: 0 0 12px;
+      font-size: 26px;
       font-weight: 700;
-      background: #334155;
+      letter-spacing: -0.2px;
     }
-    .badge.active { background: #15803d; }
-    .badge.background { background: #b45309; }
-    .badge.stopped { background: #991b1b; }
-    .log { font-size: 12px; color: #9fb0c8; margin-top: 10px; min-height: 18px; }
+    h2 {
+      margin: 0 0 14px;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .status-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      color: #9aa7b8;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      background: #2a3441;
+      color: #e2e8f0;
+    }
+    .badge.err { background: #b91c1c; color: #fff; }
+    .badge.warn { background: #b45309; color: #fff; }
+    .badge.ok { background: #15803d; color: #fff; }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: #9fb0c4;
+      margin-bottom: 8px;
+    }
+    input, select {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 10px;
+      border: 1px solid #2e3b4b;
+      background: #0f141b;
+      color: #f8fafc;
+      font-size: 16px;
+      outline: none;
+    }
+    input:focus, select:focus {
+      border-color: #3b82f6;
+    }
+    .pin-input {
+      text-align: center;
+      letter-spacing: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 24px;
+      font-weight: 700;
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      background: #2563eb;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.05s ease;
+    }
+    button:active { transform: scale(0.99); }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+    button.secondary { background: #334155; }
+    button.danger { background: #475569; }
+    button.voice-on { background: #15803d; }
+    .full { width: 100%; }
+
+    .wait-box {
+      background: #10161e;
+      border: 1px dashed #2e3d4f;
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .wait-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #7dd3fc;
+      font-weight: 700;
+    }
+    .wait-stop {
+      font-size: 22px;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+    .wait-sub {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-top: 6px;
+    }
+
+    .line-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .line-row select { flex: 1; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .ctrl-btn {
+      background: #2b4c7e;
+      padding: 15px 14px;
+    }
+    .msg {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #fca5a5;
+      min-height: 18px;
+    }
+    .meta {
+      margin-top: 12px;
+      font-size: 13px;
+      color: #9aa7b8;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h2>openOMSI Sterownik</h2>
-    <div class="row">
-      <span id="statusBadge" class="badge stopped">GRA WYŁĄCZONA</span>
-      <span id="agentInfo" class="log" style="margin:0;">Agent: offline</span>
+  <section id="loginView" class="card login-card">
+    <h1>openOMSI Sterownik</h1>
+    <label for="pinInput">PIN sesji</label>
+    <input
+      id="pinInput"
+      class="pin-input"
+      type="password"
+      inputmode="numeric"
+      maxlength="6"
+      autocomplete="one-time-code"
+      placeholder="••••••"
+    />
+    <div class="btn-row">
+      <button id="connectBtn" class="full" type="button">Połącz</button>
     </div>
+    <div id="loginMsg" class="msg"></div>
+  </section>
 
-    <label for="serverUrl">Adres serwera Render (bez ukośnika na końcu)</label>
-    <input id="serverUrl" type="url" placeholder="https://openomsimods.onrender.com" />
+  <main id="driverView" class="hidden" style="width:100%; max-width:680px; display:flex; flex-direction:column; gap:18px;">
+    <section class="card">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+        <div>
+          <h1 style="margin-bottom:8px;">openOMSI Sterownik</h1>
+          <div class="status-bar" style="margin-bottom:0;">
+            <span id="gameBadge" class="badge warn">OCZEKIWANIE NA DANE</span>
+            <span id="agentText">Agent: oczekiwanie...</span>
+          </div>
+        </div>
+        <button id="disconnectBtn" class="danger" type="button">Rozłącz</button>
+      </div>
 
-    <label for="pinInput">DRIVER_PIN</label>
-    <input id="pinInput" type="password" inputmode="numeric" placeholder="np. 482910" />
+      <div class="wait-box" style="margin-top:16px; margin-bottom:0;">
+        <div id="hudLine" class="wait-title">Oczekiwanie na dane z gry...</div>
+        <div id="hudStop" class="wait-stop">Brak aktywnego przystanku</div>
+        <div id="hudInfo" class="wait-sub">Połączono z sesją. Czekam na telemetrię i stan agenta.</div>
+      </div>
 
-    <div class="row">
-      <button id="connectBtn" class="secondary" type="button">Połącz</button>
-      <button id="disconnectBtn" class="secondary" type="button" disabled>Rozłącz</button>
-    </div>
-    <div id="logBox" class="log">Gotowy do połączenia.</div>
-  </div>
+      <div class="meta">
+        <span id="lastCmd">Ostatnia komenda: brak</span>
+        <span id="sessionInfo">Sesja: —</span>
+      </div>
+    </section>
 
-  <div class="card">
-    <h3>Sterowanie</h3>
-    <div class="row">
-      <button class="cmd-btn" data-cmd="doors_front" disabled>Drzwi 1</button>
-      <button class="cmd-btn" data-cmd="doors_all" disabled>Wszystkie drzwi</button>
-      <button class="cmd-btn" data-cmd="bell" disabled>Dzwonek</button>
-      <button class="cmd-btn" data-cmd="lights" disabled>Światła</button>
-      <button class="cmd-btn" data-cmd="indicators_left" disabled>Kierunek L</button>
-      <button class="cmd-btn" data-cmd="indicators_right" disabled>Kierunek P</button>
-      <button class="cmd-btn" data-cmd="view_cab" disabled>Kabina (F1)</button>
-      <button class="cmd-btn" data-cmd="view_ext" disabled>Zewnątrz (F2)</button>
-    </div>
-  </div>
+    <section class="card">
+      <h2>Sterowanie</h2>
+
+      <div class="line-row">
+        <select id="lineSelect">
+          <option value="11">Linia 11</option>
+          <option value="15">Linia 15</option>
+          <option value="55">Linia 55</option>
+        </select>
+        <button id="setLineBtn" class="secondary" type="button" disabled>Ustaw linię</button>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:12px;">
+        <button class="ctrl-btn cmd" data-cmd="stop_prev" type="button" disabled>◀ Poprzedni</button>
+        <button class="ctrl-btn cmd" data-cmd="stop_next" type="button" disabled>Następny ▶</button>
+      </div>
+
+      <div class="grid-2">
+        <button class="ctrl-btn cmd" data-cmd="doors_front" type="button" disabled>Drzwi 1</button>
+        <button class="ctrl-btn cmd" data-cmd="doors_all" type="button" disabled>Wszystkie drzwi</button>
+        <button class="ctrl-btn cmd" data-cmd="bell" type="button" disabled>Dzwonek</button>
+        <button class="ctrl-btn cmd" data-cmd="lights" type="button" disabled>Światła</button>
+        <button class="ctrl-btn cmd" data-cmd="indicator_left" type="button" disabled>Kierunek L</button>
+        <button class="ctrl-btn cmd" data-cmd="indicator_right" type="button" disabled>Kierunek P</button>
+      </div>
+
+      <div class="btn-row">
+        <button id="voiceBtn" class="voice-on full" type="button">Zapowiedź głosowa: WŁ.</button>
+      </div>
+    </section>
+  </main>
 
   <script>
-    const serverInput = document.getElementById("serverUrl");
+    const SERVER_URL = "https://openomsimods.onrender.com";
+
+    const loginView = document.getElementById("loginView");
+    const driverView = document.getElementById("driverView");
     const pinInput = document.getElementById("pinInput");
     const connectBtn = document.getElementById("connectBtn");
     const disconnectBtn = document.getElementById("disconnectBtn");
-    const statusBadge = document.getElementById("statusBadge");
-    const agentInfo = document.getElementById("agentInfo");
-    const logBox = document.getElementById("logBox");
-    const cmdButtons = [...document.querySelectorAll(".cmd-btn")];
+    const loginMsg = document.getElementById("loginMsg");
 
-    serverInput.value = localStorage.getItem("openomsi_server") || "https://openomsimods.onrender.com";
+    const gameBadge = document.getElementById("gameBadge");
+    const agentText = document.getElementById("agentText");
+    const hudLine = document.getElementById("hudLine");
+    const hudStop = document.getElementById("hudStop");
+    const hudInfo = document.getElementById("hudInfo");
+    const lastCmd = document.getElementById("lastCmd");
+    const sessionInfo = document.getElementById("sessionInfo");
+
+    const lineSelect = document.getElementById("lineSelect");
+    const setLineBtn = document.getElementById("setLineBtn");
+    const voiceBtn = document.getElementById("voiceBtn");
+    const cmdButtons = [...document.querySelectorAll(".cmd")];
 
     let ws = null;
-    let manualClose = false;
-    let gameStatus = "stopped";
+    let authenticated = false;
     let agentOnline = false;
+    let manualDisconnect = false;
+    let reconnectTimer = null;
+    let activePin = "";
+    let voiceEnabled = true;
+    let lastSpokenKey = "";
 
-    function setLog(text) {
-      logBox.textContent = text;
-    }
-
-    function refreshControls() {
-      const canSend = ws && ws.readyState === WebSocket.OPEN && agentOnline && gameStatus === "active";
-      cmdButtons.forEach((btn) => { btn.disabled = !canSend; });
-    }
-
-    function applyState(payload) {
-      agentOnline = Boolean(payload.agent_online);
-      gameStatus = payload.status || "stopped";
-
-      statusBadge.className = "badge " + gameStatus;
-      if (!agentOnline || gameStatus === "stopped") {
-        statusBadge.textContent = "GRA WYŁĄCZONA";
-      } else if (gameStatus === "background") {
-        statusBadge.textContent = "W TLE";
-      } else {
-        statusBadge.textContent = "AKTYWNA";
-      }
-
-      const exeLabel = payload.exe ? ` (${payload.exe})` : "";
-      agentInfo.textContent = `Agent: ${agentOnline ? "online" : "offline"}${exeLabel}`;
-      refreshControls();
-    }
-
-    function toWsClientUrl(raw) {
+    function toWsUrl(raw) {
       const clean = raw.trim().replace(/\/+$/, "");
       if (clean.startsWith("https://")) return "wss://" + clean.slice(8) + "/ws/client";
       if (clean.startsWith("http://")) return "ws://" + clean.slice(7) + "/ws/client";
       return clean + "/ws/client";
     }
 
-    function connect() {
-      const server = serverInput.value.trim();
-      const pin = pinInput.value.trim();
-      if (!server || pin.length < 6) {
-        setLog("Podaj poprawny adres serwera i PIN (min. 6 znaków).");
-        return;
+    function clearReconnect() {
+      if (reconnectTimer !== null) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
       }
-      localStorage.setItem("openomsi_server", server);
-      manualClose = false;
+    }
 
-      if (ws) ws.close();
-      const url = toWsClientUrl(server);
-      setLog("Łączenie z serwerem (darmowy Render może wybudzać się kilkadziesiąt sekund)...");
-      ws = new WebSocket(url);
+    function speak(text) {
+      if (!voiceEnabled || !text || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "pl-PL";
+      window.speechSynthesis.speak(u);
+    }
+
+    function setControlsEnabled(enabled) {
+      cmdButtons.forEach((b) => { b.disabled = !enabled; });
+      setLineBtn.disabled = !enabled;
+    }
+
+    function showDriverWaiting(pin) {
+      loginView.classList.add("hidden");
+      driverView.classList.remove("hidden");
+      sessionInfo.textContent = `PIN: ${pin}`;
+      gameBadge.textContent = "OCZEKIWANIE NA DANE";
+      gameBadge.className = "badge warn";
+      agentText.textContent = "Agent: łączenie...";
+      hudLine.textContent = "Oczekiwanie na dane z gry...";
+      hudStop.textContent = "Brak aktywnego przystanku";
+      hudInfo.textContent = "Trwa łączenie z sesją i pobieranie stanu.";
+      setControlsEnabled(false);
+    }
+
+    function showLogin(errorText) {
+      driverView.classList.add("hidden");
+      loginView.classList.remove("hidden");
+      loginMsg.textContent = errorText || "";
+      pinInput.focus();
+    }
+
+    function applyStop(payload) {
+      const line = payload.line || "—";
+      const stopName = payload.stop_name || "Brak aktywnego przystanku";
+      const idx = payload.stop_index ?? 0;
+
+      hudLine.textContent = `LINIA ${line}`;
+      hudStop.textContent = stopName;
+      hudInfo.textContent = payload.announcement || "Dane zaktualizowane na żywo.";
+
+      if (payload.line && [...lineSelect.options].some((o) => o.value === String(payload.line))) {
+        lineSelect.value = String(payload.line);
+      }
+
+      const key = `${line}|${idx}|${stopName}`;
+      if (payload.stop_name && key !== lastSpokenKey) {
+        lastSpokenKey = key;
+        speak(payload.announcement || `Następny przystanek: ${stopName}`);
+      }
+    }
+
+    function applyState(payload) {
+      agentOnline = Boolean(payload.agent_online);
+      agentText.textContent = `Agent: ${agentOnline ? "online" : "offline"}`;
+
+      if (!agentOnline) {
+        gameBadge.textContent = "GRA WYŁĄCZONA";
+        gameBadge.className = "badge err";
+        hudInfo.textContent = "Agent jest offline — oczekiwanie na uruchomienie gry.";
+      } else if (payload.status === "active") {
+        gameBadge.textContent = "GRA AKTYWNA";
+        gameBadge.className = "badge ok";
+        hudInfo.textContent = `Aktywny proces: ${payload.exe || "openOMSI"}`;
+      } else {
+        gameBadge.textContent = "OCZEKIWANIE NA DANE";
+        gameBadge.className = "badge warn";
+        hudInfo.textContent = "Gra w tle lub trwa synchronizacja.";
+      }
+
+      if (payload.line || payload.stop_name) {
+        applyStop(payload);
+      }
+      setControlsEnabled(Boolean(ws && ws.readyState === WebSocket.OPEN && authenticated && agentOnline));
+    }
+
+    function connectSession(pin) {
+      clearReconnect();
+      manualDisconnect = false;
+      authenticated = false;
+      agentOnline = false;
+      activePin = pin;
+      showDriverWaiting(pin);
+
+      if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+        ws.close();
+      }
+
+      ws = new WebSocket(toWsUrl(SERVER_URL));
 
       ws.onopen = () => {
-        ws.send(JSON.stringify({ type: "auth", pin }));
-        connectBtn.disabled = true;
-        disconnectBtn.disabled = false;
+        ws.send(JSON.stringify({ type: "auth", pin: activePin }));
       };
 
-      ws.onmessage = (event) => {
-        const data = JSON.parse(event.data);
+      ws.onmessage = (ev) => {
+        let data;
+        try { data = JSON.parse(ev.data); } catch { return; }
+
         if (data.type === "auth_ok") {
-          setLog("Połączono i uwierzytelniono.");
-          refreshControls();
+          authenticated = true;
+          loginMsg.textContent = "";
+          hudInfo.textContent = "Połączono. Czekam na dane z agenta...";
         } else if (data.type === "state") {
           applyState(data);
+        } else if (data.type === "stop_update") {
+          applyStop(data);
         } else if (data.type === "ack") {
-          setLog(`Komenda ${data.cmd}: ${data.ok ? "wykonano" : "odrzucono"}`);
+          lastCmd.textContent = `Ostatnia komenda: ${data.cmd} (${data.ok ? "OK" : "odrzucono"})`;
         } else if (data.type === "error") {
-          setLog(`Błąd: ${data.code}`);
+          manualDisconnect = true;
+          clearReconnect();
+          if (ws) ws.close();
+          const reason =
+            data.code === "auth_failed"
+              ? "Nieprawidłowy lub nieaktywny PIN sesji."
+              : data.code === "locked"
+                ? `Za dużo prób. Spróbuj za ${data.retry_after}s.`
+                : `Błąd połączenia (${data.code}).`;
+          showLogin(reason);
         }
       };
 
       ws.onclose = () => {
-        connectBtn.disabled = false;
-        disconnectBtn.disabled = true;
+        authenticated = false;
         agentOnline = false;
-        gameStatus = "stopped";
-        applyState({ agent_online: false, status: "stopped" });
-        if (!manualClose) {
-          setLog("Rozłączono. Ponawiam za 3s...");
-          setTimeout(connect, 3000);
-        } else {
-          setLog("Rozłączono.");
-        }
-      };
-
-      ws.onerror = () => {
-        setLog("Błąd połączenia WebSocket.");
+        setControlsEnabled(false);
+        if (manualDisconnect) return;
+        gameBadge.textContent = "PONAWIANIE";
+        gameBadge.className = "badge warn";
+        agentText.textContent = "Agent: brak połączenia";
+        hudInfo.textContent = "Zerwano połączenie z serwerem. Ponawiam za 3s...";
+        reconnectTimer = setTimeout(() => connectSession(activePin), 3000);
       };
     }
 
-    connectBtn.addEventListener("click", connect);
+    function handleLogin() {
+      const pin = pinInput.value.trim();
+      if (!/^\d{6}$/.test(pin)) {
+        loginMsg.textContent = "Wpisz 6-cyfrowy PIN sesji.";
+        pinInput.focus();
+        return;
+      }
+      connectSession(pin);
+    }
+
+    connectBtn.addEventListener("click", handleLogin);
+    pinInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleLogin();
+    });
+
     disconnectBtn.addEventListener("click", () => {
-      manualClose = true;
+      manualDisconnect = true;
+      authenticated = false;
+      clearReconnect();
       if (ws) ws.close();
+      pinInput.value = "";
+      showLogin("Rozłączono.");
+    });
+
+    voiceBtn.addEventListener("click", () => {
+      voiceEnabled = !voiceEnabled;
+      voiceBtn.textContent = voiceEnabled ? "Zapowiedź głosowa: WŁ." : "Zapowiedź głosowa: WYŁ.";
+      voiceBtn.className = voiceEnabled ? "voice-on full" : "secondary full";
+      if (!voiceEnabled && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    });
+
+    setLineBtn.addEventListener("click", () => {
+      if (!ws || ws.readyState !== WebSocket.OPEN || !authenticated) return;
+      const value = lineSelect.value;
+      ws.send(JSON.stringify({ type: "cmd", cmd: "set_line", value }));
+      lastCmd.textContent = `Ostatnia komenda: set_line (${value})`;
     });
 
     cmdButtons.forEach((btn) => {
       btn.addEventListener("click", () => {
-        if (!ws || ws.readyState !== WebSocket.OPEN) return;
+        if (!ws || ws.readyState !== WebSocket.OPEN || !authenticated) return;
         const cmd = btn.dataset.cmd;
         ws.send(JSON.stringify({ type: "cmd", cmd }));
-        setLog(`Wysłano: ${cmd}`);
+        lastCmd.textContent = `Ostatnia komenda: ${cmd}`;
       });
     });
   </script>
