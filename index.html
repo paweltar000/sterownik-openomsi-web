@@ -3,282 +3,216 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Panel gry (PIN)</title>
+  <title>openOMSI Sterownik</title>
   <style>
-    * { box-sizing: border-box; }
     body {
-      margin: 0;
-      min-height: 100dvh;
       font-family: system-ui, -apple-system, sans-serif;
-      background: #0e131b;
-      color: #e8eef7;
-    }
-    .gate {
-      position: fixed;
-      inset: 0;
-      display: grid;
-      place-items: center;
+      background: #111318;
+      color: #f2f4f8;
+      margin: 0;
       padding: 16px;
-      background: #0e131b;
-      z-index: 10;
-    }
-    .gate.hidden { display: none; }
-    .box {
-      width: 100%;
-      max-width: 380px;
-      background: #171f2c;
-      border: 1px solid #2b384d;
-      border-radius: 14px;
-      padding: 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .row { display: flex; gap: 8px; }
-    input, button {
-      border-radius: 10px;
-      border: 1px solid #394963;
-      font-size: 16px;
-      padding: 11px 14px;
-    }
-    input {
-      flex: 1;
-      background: #0f1520;
-      color: #fff;
-      text-align: center;
-      letter-spacing: 0.2em;
-      font-weight: 700;
-    }
-    button {
-      background: #f1f5f9;
-      color: #0f172a;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    button.ghost {
-      background: #222d3f;
-      color: #e8eef7;
-    }
-    .err { min-height: 18px; font-size: 13px; color: #fda4af; }
-    .app {
-      max-width: 820px;
-      margin: 24px auto;
-      padding: 0 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
     }
     .card {
-      background: #171f2c;
-      border: 1px solid #2b384d;
-      border-radius: 14px;
-      padding: 18px;
+      max-width: 520px;
+      margin: 0 auto 16px;
+      background: #1a1f29;
+      border: 1px solid #2c3545;
+      border-radius: 12px;
+      padding: 16px;
     }
-    .top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
+    label { display: block; font-size: 13px; color: #b6c0d1; margin-top: 10px; }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      margin-top: 4px;
+      border-radius: 8px;
+      border: 1px solid #3c485e;
+      background: #0f131a;
+      color: #fff;
+      font-size: 15px;
     }
+    .row { display: flex; gap: 8px; margin-top: 12px; align-items: center; flex-wrap: wrap; }
+    button {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 0;
+      background: #3b82f6;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      flex: 1 1 45%;
+    }
+    button.secondary { background: #334155; flex: 0 0 auto; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
     .badge {
-      padding: 5px 12px;
+      display: inline-block;
+      padding: 4px 10px;
       border-radius: 999px;
       font-size: 13px;
       font-weight: 700;
-      background: #3b1920;
-      color: #fda4af;
+      background: #334155;
     }
-    .badge.ok {
-      background: #123326;
-      color: #6ee7b7;
-    }
-    .screen {
-      margin-top: 12px;
-      padding: 16px;
-      border-radius: 12px;
-      background: #091612;
-      border: 1px solid #1e523f;
-      display: flex;
-      gap: 14px;
-      align-items: center;
-    }
-    .line { font-size: 32px; font-weight: 800; color: #5eead4; min-width: 68px; text-align: center; }
-    .dest { font-size: 19px; font-weight: 700; }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
-    .stops { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
-    .stop {
-      text-align: left;
-      background: #101722;
-      color: #e8eef7;
-      border-color: #263347;
-    }
-    .stop.active { background: #14533a; border-color: #34d399; }
+    .badge.active { background: #15803d; }
+    .badge.background { background: #b45309; }
+    .badge.stopped { background: #991b1b; }
+    .log { font-size: 12px; color: #9fb0c8; margin-top: 10px; min-height: 18px; }
   </style>
 </head>
 <body>
-  <div id="gate" class="gate">
-    <form id="pinForm" class="box">
-      <h2 style="margin:0;font-size:20px;">Połącz z grą</h2>
-      <p style="margin:0;font-size:13px;color:#9fb0c7;">Wpisz kod PIN swojej sesji.</p>
-      <div class="row">
-        <input id="pinInput" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="PIN" autocomplete="off" autofocus />
-        <button type="submit">Wejdź</button>
-      </div>
-      <div id="pinErr" class="err"></div>
-    </form>
+  <div class="card">
+    <h2>openOMSI Sterownik</h2>
+    <div class="row">
+      <span id="statusBadge" class="badge stopped">GRA WYŁĄCZONA</span>
+      <span id="agentInfo" class="log" style="margin:0;">Agent: offline</span>
+    </div>
+
+    <label for="serverUrl">Adres serwera Render (bez ukośnika na końcu)</label>
+    <input id="serverUrl" type="url" placeholder="https://openomsimods.onrender.com" />
+
+    <label for="pinInput">DRIVER_PIN</label>
+    <input id="pinInput" type="password" inputmode="numeric" placeholder="np. 482910" />
+
+    <div class="row">
+      <button id="connectBtn" class="secondary" type="button">Połącz</button>
+      <button id="disconnectBtn" class="secondary" type="button" disabled>Rozłącz</button>
+    </div>
+    <div id="logBox" class="log">Gotowy do połączenia.</div>
   </div>
 
-  <main id="app" class="app" hidden>
-    <section class="card top">
-      <div>
-        <strong id="gameName">Sesja gry</strong>
-        <span id="pinLabel" style="margin-left:10px;color:#9fb0c7;font-size:13px;">PIN: —</span>
-      </div>
-      <div class="row">
-        <span id="statusBadge" class="badge">ROZŁĄCZONO</span>
-        <button id="changePinBtn" class="ghost" type="button">Zmień PIN</button>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="screen">
-        <div id="lineView" class="line">--</div>
-        <div id="destView" class="dest">Oczekiwanie na dane...</div>
-      </div>
-
-      <div class="actions">
-        <button id="prevBtn" type="button">◀ Poprzedni</button>
-        <button id="nextBtn" type="button">Następny ▶</button>
-        <button id="demoBtn" class="ghost" type="button">Załaduj przykładową trasę</button>
-      </div>
-
-      <div id="stopsView" class="stops"></div>
-    </section>
-  </main>
+  <div class="card">
+    <h3>Sterowanie</h3>
+    <div class="row">
+      <button class="cmd-btn" data-cmd="doors_front" disabled>Drzwi 1</button>
+      <button class="cmd-btn" data-cmd="doors_all" disabled>Wszystkie drzwi</button>
+      <button class="cmd-btn" data-cmd="bell" disabled>Dzwonek</button>
+      <button class="cmd-btn" data-cmd="lights" disabled>Światła</button>
+      <button class="cmd-btn" data-cmd="indicators_left" disabled>Kierunek L</button>
+      <button class="cmd-btn" data-cmd="indicators_right" disabled>Kierunek P</button>
+      <button class="cmd-btn" data-cmd="view_cab" disabled>Kabina (F1)</button>
+      <button class="cmd-btn" data-cmd="view_ext" disabled>Zewnątrz (F2)</button>
+    </div>
+  </div>
 
   <script>
-    (function () {
-      const gate = document.getElementById("gate");
-      const pinForm = document.getElementById("pinForm");
-      const pinInput = document.getElementById("pinInput");
-      const pinErr = document.getElementById("pinErr");
-      const app = document.getElementById("app");
+    const serverInput = document.getElementById("serverUrl");
+    const pinInput = document.getElementById("pinInput");
+    const connectBtn = document.getElementById("connectBtn");
+    const disconnectBtn = document.getElementById("disconnectBtn");
+    const statusBadge = document.getElementById("statusBadge");
+    const agentInfo = document.getElementById("agentInfo");
+    const logBox = document.getElementById("logBox");
+    const cmdButtons = [...document.querySelectorAll(".cmd-btn")];
 
-      const gameName = document.getElementById("gameName");
-      const pinLabel = document.getElementById("pinLabel");
-      const statusBadge = document.getElementById("statusBadge");
-      const lineView = document.getElementById("lineView");
-      const destView = document.getElementById("destView");
-      const stopsView = document.getElementById("stopsView");
+    serverInput.value = localStorage.getItem("openomsi_server") || "https://openomsimods.onrender.com";
 
-      let ws = null;
-      let currentPin = "";
-      let state = { stops: [], index: 0 };
+    let ws = null;
+    let manualClose = false;
+    let gameStatus = "stopped";
+    let agentOnline = false;
 
-      function setConnected(ok, text) {
-        statusBadge.classList.toggle("ok", ok);
-        statusBadge.textContent = text;
+    function setLog(text) {
+      logBox.textContent = text;
+    }
+
+    function refreshControls() {
+      const canSend = ws && ws.readyState === WebSocket.OPEN && agentOnline && gameStatus === "active";
+      cmdButtons.forEach((btn) => { btn.disabled = !canSend; });
+    }
+
+    function applyState(payload) {
+      agentOnline = Boolean(payload.agent_online);
+      gameStatus = payload.status || "stopped";
+
+      statusBadge.className = "badge " + gameStatus;
+      if (!agentOnline || gameStatus === "stopped") {
+        statusBadge.textContent = "GRA WYŁĄCZONA";
+      } else if (gameStatus === "background") {
+        statusBadge.textContent = "W TLE";
+      } else {
+        statusBadge.textContent = "AKTYWNA";
       }
 
-      function render(nextState) {
-        if (!nextState) return;
-        state = Object.assign({ stops: [], index: 0 }, nextState);
-        gameName.textContent = state.game || "Sesja gry";
-        lineView.textContent = state.line || "--";
-        destView.textContent = state.destination || "Gotowe do sterowania";
+      const exeLabel = payload.exe ? ` (${payload.exe})` : "";
+      agentInfo.textContent = `Agent: ${agentOnline ? "online" : "offline"}${exeLabel}`;
+      refreshControls();
+    }
 
-        stopsView.innerHTML = "";
-        (state.stops || []).forEach((name, i) => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "stop" + (i === state.index ? " active" : "");
-          btn.textContent = `${i + 1}. ${name}`;
-          btn.addEventListener("click", () => send({ action: "select_stop", index: i }));
-          stopsView.appendChild(btn);
-        });
+    function toWsClientUrl(raw) {
+      const clean = raw.trim().replace(/\/+$/, "");
+      if (clean.startsWith("https://")) return "wss://" + clean.slice(8) + "/ws/client";
+      if (clean.startsWith("http://")) return "ws://" + clean.slice(7) + "/ws/client";
+      return clean + "/ws/client";
+    }
+
+    function connect() {
+      const server = serverInput.value.trim();
+      const pin = pinInput.value.trim();
+      if (!server || pin.length < 6) {
+        setLog("Podaj poprawny adres serwera i PIN (min. 6 znaków).");
+        return;
       }
+      localStorage.setItem("openomsi_server", server);
+      manualClose = false;
 
-      function send(payload) {
-        if (ws && ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify(payload));
+      if (ws) ws.close();
+      const url = toWsClientUrl(server);
+      setLog("Łączenie z serwerem (darmowy Render może wybudzać się kilkadziesiąt sekund)...");
+      ws = new WebSocket(url);
+
+      ws.onopen = () => {
+        ws.send(JSON.stringify({ type: "auth", pin }));
+        connectBtn.disabled = true;
+        disconnectBtn.disabled = false;
+      };
+
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === "auth_ok") {
+          setLog("Połączono i uwierzytelniono.");
+          refreshControls();
+        } else if (data.type === "state") {
+          applyState(data);
+        } else if (data.type === "ack") {
+          setLog(`Komenda ${data.cmd}: ${data.ok ? "wykonano" : "odrzucono"}`);
+        } else if (data.type === "error") {
+          setLog(`Błąd: ${data.code}`);
         }
-      }
+      };
 
-      function openSocket(pin) {
-        if (ws) ws.close();
-        const scheme = location.protocol === "https:" ? "wss:" : "ws:";
-        ws = new WebSocket(`${scheme}//${location.host}/ws?pin=${encodeURIComponent(pin)}`);
-        ws.onopen = () => setConnected(true, "POŁĄCZONO");
-        ws.onmessage = (ev) => {
-          try {
-            const msg = JSON.parse(ev.data);
-            if (msg.type === "error") {
-              logout("PIN odrzucony.");
-              return;
-            }
-            render(msg);
-          } catch (_) {}
-        };
-        ws.onclose = () => {
-          if (currentPin) setConnected(false, "ROZŁĄCZONO");
-        };
-      }
-
-      function logout(message) {
-        currentPin = "";
-        if (ws) ws.close();
-        ws = null;
-        setConnected(false, "ROZŁĄCZONO");
-        app.hidden = true;
-        gate.classList.remove("hidden");
-        pinErr.textContent = message || "";
-        pinInput.value = "";
-        pinInput.focus();
-      }
-
-      pinForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        pinErr.textContent = "";
-        const pin = (pinInput.value || "").replace(/\s+/g, "");
-        if (!/^\d{4,8}$/.test(pin)) {
-          pinErr.textContent = "Wpisz 4–8 cyfr.";
-          return;
+      ws.onclose = () => {
+        connectBtn.disabled = false;
+        disconnectBtn.disabled = true;
+        agentOnline = false;
+        gameStatus = "stopped";
+        applyState({ agent_online: false, status: "stopped" });
+        if (!manualClose) {
+          setLog("Rozłączono. Ponawiam za 3s...");
+          setTimeout(connect, 3000);
+        } else {
+          setLog("Rozłączono.");
         }
-        try {
-          const res = await fetch("/api/bind", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ pin })
-          });
-          const data = await res.json();
-          if (!res.ok || !data.ok) {
-            pinErr.textContent = data.error || "Błąd weryfikacji PIN.";
-            return;
-          }
-          currentPin = pin;
-          pinLabel.textContent = `PIN: ${pin}`;
-          gate.classList.add("hidden");
-          app.hidden = false;
-          render(data.state);
-          openSocket(pin);
-        } catch (_) {
-          pinErr.textContent = "Brak połączenia z serwerem.";
-        }
+      };
+
+      ws.onerror = () => {
+        setLog("Błąd połączenia WebSocket.");
+      };
+    }
+
+    connectBtn.addEventListener("click", connect);
+    disconnectBtn.addEventListener("click", () => {
+      manualClose = true;
+      if (ws) ws.close();
+    });
+
+    cmdButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!ws || ws.readyState !== WebSocket.OPEN) return;
+        const cmd = btn.dataset.cmd;
+        ws.send(JSON.stringify({ type: "cmd", cmd }));
+        setLog(`Wysłano: ${cmd}`);
       });
-
-      document.getElementById("changePinBtn").addEventListener("click", () => logout(""));
-      document.getElementById("prevBtn").addEventListener("click", () => send({ action: "prev_stop" }));
-      document.getElementById("nextBtn").addEventListener("click", () => send({ action: "next_stop" }));
-      document.getElementById("demoBtn").addEventListener("click", () => {
-        send({
-          action: "set_session",
-          game: "Gra połączona",
-          line: "10",
-          destination: "Przykładowa trasa",
-          stops: ["Start", "Przystanek A", "Przystanek B", "Koniec"]
-        });
-      });
-    })();
+    });
   </script>
 </body>
 </html>
