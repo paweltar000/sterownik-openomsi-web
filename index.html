@@ -82,11 +82,6 @@
     }
     button.secondary { background: #263459; border-color: var(--border); }
     button:active { transform: scale(0.98); }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
     .srg-top {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -165,19 +160,6 @@
       <div class="row" style="margin-top: 8px;">
         <button id="stopPrevBtn" class="secondary" type="button" style="flex: 1;">◀ Poprzedni przystanek</button>
         <button id="stopNextBtn" class="secondary" type="button" style="flex: 1;">Następny przystanek ▶</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="mono" style="margin-bottom: 8px;">STEROWANIE POJAZDEM</div>
-      <div class="grid">
-        <button type="button" data-cmd="doors_front">Drzwi — przód (/)</button>
-        <button type="button" data-cmd="doors_all">Drzwi — wszystkie (*)</button>
-        <button type="button" data-cmd="indicator_left">Kierunek lewy (J)</button>
-        <button type="button" data-cmd="indicator_right">Kierunek prawy (K)</button>
-        <button type="button" data-cmd="bell">Dzwonek (N)</button>
-        <button type="button" data-cmd="horn">Trąbka (H)</button>
-        <button type="button" data-cmd="lights" style="grid-column: span 2;">Światła (L)</button>
       </div>
       <div id="ackLog" class="mono" style="margin-top: 10px;">Ostatnia komenda: —</div>
     </div>
@@ -453,10 +435,6 @@
     });
     stopPrevBtn.addEventListener("click", () => sendCmd("stop_prev"));
     stopNextBtn.addEventListener("click", () => sendCmd("stop_next"));
-
-    document.querySelectorAll("button[data-cmd]").forEach((btn) => {
-      btn.addEventListener("click", () => sendCmd(btn.getAttribute("data-cmd")));
-    });
 
     const savedPin = localStorage.getItem("openomsi_last_pin");
     if (savedPin) pinInput.value = savedPin;
