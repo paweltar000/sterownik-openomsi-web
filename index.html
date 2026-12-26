@@ -30,33 +30,42 @@
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
+      min-height: 100vh;
       padding: 14px;
     }
+    .login-screen {
+      min-height: calc(100vh - 28px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .login-box {
+      width: 100%;
+      max-width: 400px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+    }
+    .login-title { font-size: 20px; font-weight: 800; margin: 4px 0 0; }
+    .login-sub { color: var(--muted); font-size: 13px; margin: 6px 0 16px; }
     .app {
-      max-width: 780px;
+      display: none;
+      max-width: 820px;
       margin: 0 auto;
-      display: grid;
       gap: 12px;
     }
+    body.is-logged-in .login-screen { display: none; }
+    body.is-logged-in .app { display: grid; }
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 14px;
     }
-    .row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-    .between {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
     .badge {
       padding: 4px 10px;
       border-radius: 999px;
@@ -72,27 +81,25 @@
       font: inherit;
       border-radius: 10px;
       border: 1px solid var(--border);
-      padding: 10px 12px;
+      padding: 11px 12px;
       background: var(--panel-2);
       color: var(--text);
     }
-    input { flex: 1; min-width: 140px; letter-spacing: 2px; }
+    input.pin {
+      width: 100%;
+      text-align: center;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 8px;
+    }
     button {
       cursor: pointer;
-      font-weight: 600;
+      font-weight: 700;
       background: var(--accent);
       border-color: var(--accent-border);
     }
     button.secondary { background: #263459; border-color: var(--border); }
     button:active { transform: scale(0.98); }
-
-    /* Ukrycie PIN-u po zalogowaniu */
-    .auth-panel { display: block; }
-    .led-panel { display: none; }
-    body.is-connected .auth-panel { display: none; }
-    body.is-connected .led-panel { display: block; }
-
-    /* Wyświetlacz LED autobusu */
     .led-board {
       background: var(--led-bg);
       border: 2px solid #2b261b;
@@ -110,7 +117,7 @@
       line-height: 1;
       color: var(--led-amber);
       text-shadow: 0 0 14px var(--led-glow);
-      min-width: 84px;
+      min-width: 88px;
       text-align: center;
       padding: 6px 12px;
       border: 1px solid rgba(255, 176, 32, 0.35);
@@ -119,7 +126,7 @@
     }
     .led-dest {
       font-family: ui-monospace, Consolas, "Courier New", monospace;
-      font-size: clamp(22px, 4.5vw, 36px);
+      font-size: clamp(20px, 4.5vw, 34px);
       font-weight: 800;
       line-height: 1.1;
       color: var(--led-amber);
@@ -131,7 +138,6 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-
     .srg-top {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -157,36 +163,57 @@
     .delta.late { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
     .delta.early { background: rgba(56, 189, 248, 0.2); color: var(--early); }
     .stop-box { font-size: 18px; font-weight: 700; margin-top: 6px; }
-    .muted { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .muted { color: var(--muted); font-size: 13px; margin-top: 6px; }
     .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--muted); }
   </style>
 </head>
 <body>
-  <div class="app">
-    <div class="card auth-panel">
+  <div class="login-screen">
+    <form id="loginForm" class="login-box">
       <div class="between">
-        <strong>SRG-6000P • Logowanie PIN</strong>
-        <span id="statusBadgeOffline" class="badge warn">offline</span>
+        <span class="mono">SRG-6000P • OPENOMSI</span>
+        <span id="loginBadge" class="badge warn">offline</span>
       </div>
-      <div class="row" style="margin-top: 10px;">
-        <input id="pinInput" type="text" inputmode="numeric" maxlength="6" placeholder="6-cyfrowy PIN" />
-        <button id="connectBtn" type="button">Połącz</button>
-      </div>
-      <div id="sessionMeta" class="muted">Wpisz PIN widoczny na PC po uruchomieniu openOMSI Agent.</div>
-    </div>
+      <div class="login-title">Logowanie sterownika</div>
+      <div class="login-sub">Wpisz 6-cyfrowy PIN z okna openOMSI Agent, aby przejść do wyboru kursu.</div>
+      <input id="pinInput" class="pin" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" />
+      <button id="connectBtn" type="submit" style="width: 100%; margin-top: 12px;">Zaloguj i połącz</button>
+      <div id="loginMeta" class="muted">Brak aktywnej sesji.</div>
+    </form>
+  </div>
 
-    <div class="card led-panel">
+  <div class="app">
+    <div class="card">
       <div class="between" style="margin-bottom: 10px;">
         <div class="row">
-          <span id="statusBadgeOnline" class="badge ok">online</span>
-          <span id="sessionMetaConnected" class="mono">Połączono</span>
+          <span id="onlineBadge" class="badge ok">online</span>
+          <span id="sessionMeta" class="mono">Połączono</span>
         </div>
-        <button id="disconnectBtn" class="secondary" type="button">Rozłącz</button>
+        <button id="disconnectBtn" class="secondary" type="button">Wyloguj</button>
       </div>
       <div class="led-board" aria-label="Wyświetlacz LED autobusu">
         <div id="ledLine" class="led-line">---</div>
-        <div id="ledDest" class="led-dest">BRAK KIERUNKU</div>
+        <div id="ledDest" class="led-dest">OCZEKIWANIE NA GRĘ</div>
       </div>
+    </div>
+
+    <div class="card">
+      <div class="mono">WYBÓR KURSU / LINII</div>
+      <div class="row" style="margin-top: 10px;">
+        <select id="lineSelect" style="flex: 1; min-width: 180px;">
+          <option value="">— brak wczytanych linii —</option>
+        </select>
+        <input id="terminusInput" type="text" placeholder="Kierunek (nadpisanie)" style="flex: 1; min-width: 160px; letter-spacing: 0;" />
+        <button id="setLineBtn" type="button">Ustaw kurs</button>
+      </div>
+      <div id="stopName" class="stop-box">Brak danych z .hof / gry</div>
+      <div id="nextStopName" class="muted">Następny przystanek: —</div>
+      <div id="telemetryMeta" class="muted">Oczekiwanie na snapshot lub pliki .hof...</div>
+      <div class="row" style="margin-top: 10px;">
+        <button id="stopPrevBtn" class="secondary" type="button" style="flex: 1;">◀ Poprzedni przystanek</button>
+        <button id="stopNextBtn" class="secondary" type="button" style="flex: 1;">Następny przystanek ▶</button>
+      </div>
+      <div id="ackLog" class="mono" style="margin-top: 10px;">Ostatnia komenda: —</div>
     </div>
 
     <div class="card">
@@ -204,50 +231,35 @@
         </div>
       </div>
     </div>
-
-    <div class="card">
-      <div class="mono">TELEMETRIA / ROZKŁAD</div>
-      <div id="stopName" class="stop-box">Brak danych z .hof / gry</div>
-      <div id="nextStopName" class="muted">Następny przystanek: —</div>
-      <div id="telemetryMeta" class="muted">Oczekiwanie na snapshot lub pliki .hof...</div>
-      <div class="row" style="margin-top: 10px;">
-        <select id="lineSelect" style="flex: 1;">
-          <option value="">— brak wczytanych linii —</option>
-        </select>
-        <button id="setLineBtn" type="button">Ustaw linię</button>
-      </div>
-      <div class="row" style="margin-top: 8px;">
-        <button id="stopPrevBtn" class="secondary" type="button" style="flex: 1;">◀ Poprzedni przystanek</button>
-        <button id="stopNextBtn" class="secondary" type="button" style="flex: 1;">Następny przystanek ▶</button>
-      </div>
-      <div id="ackLog" class="mono" style="margin-top: 10px;">Ostatnia komenda: —</div>
-    </div>
   </div>
 
   <script>
     const RELAY_WS_URL = "wss://openomsimods.onrender.com/ws/client";
 
-    const statusBadgeOffline = document.getElementById("statusBadgeOffline");
-    const statusBadgeOnline = document.getElementById("statusBadgeOnline");
+    const loginForm = document.getElementById("loginForm");
+    const loginBadge = document.getElementById("loginBadge");
+    const onlineBadge = document.getElementById("onlineBadge");
     const pinInput = document.getElementById("pinInput");
-    const connectBtn = document.getElementById("connectBtn");
-    const disconnectBtn = document.getElementById("disconnectBtn");
+    const loginMeta = document.getElementById("loginMeta");
     const sessionMeta = document.getElementById("sessionMeta");
-    const sessionMetaConnected = document.getElementById("sessionMetaConnected");
+    const disconnectBtn = document.getElementById("disconnectBtn");
+
     const ledLine = document.getElementById("ledLine");
     const ledDest = document.getElementById("ledDest");
+    const lineSelect = document.getElementById("lineSelect");
+    const terminusInput = document.getElementById("terminusInput");
+    const setLineBtn = document.getElementById("setLineBtn");
+    const stopPrevBtn = document.getElementById("stopPrevBtn");
+    const stopNextBtn = document.getElementById("stopNextBtn");
+    const stopNameEl = document.getElementById("stopName");
+    const nextStopNameEl = document.getElementById("nextStopName");
+    const telemetryMetaEl = document.getElementById("telemetryMeta");
+    const ackLog = document.getElementById("ackLog");
+
     const gameClockEl = document.getElementById("gameClock");
     const scheduleClockEl = document.getElementById("scheduleClock");
     const deltaBoxEl = document.getElementById("deltaBox");
     const deltaMetaEl = document.getElementById("deltaMeta");
-    const stopNameEl = document.getElementById("stopName");
-    const nextStopNameEl = document.getElementById("nextStopName");
-    const telemetryMetaEl = document.getElementById("telemetryMeta");
-    const lineSelect = document.getElementById("lineSelect");
-    const setLineBtn = document.getElementById("setLineBtn");
-    const stopPrevBtn = document.getElementById("stopPrevBtn");
-    const stopNextBtn = document.getElementById("stopNextBtn");
-    const ackLog = document.getElementById("ackLog");
 
     let ws = null;
     let joined = false;
@@ -257,13 +269,22 @@
     let lastGameTickTs = null;
     let currentLine = "";
     let currentTerminus = "";
+    let manualTerminusOverride = false;
 
-    function setConnectedView(connected, statusText = "online", cls = "ok") {
-      document.body.classList.toggle("is-connected", connected);
-      statusBadgeOffline.textContent = statusText;
-      statusBadgeOffline.className = "badge " + cls;
-      statusBadgeOnline.textContent = statusText;
-      statusBadgeOnline.className = "badge " + cls;
+    function pickFirstNonEmpty(...vals) {
+      for (const v of vals) {
+        if (typeof v === "string" && v.trim()) return v.trim();
+        if (typeof v === "number" && Number.isFinite(v)) return String(v);
+      }
+      return "";
+    }
+
+    function setScreen(loggedIn, text = "offline", cls = "warn") {
+      document.body.classList.toggle("is-logged-in", loggedIn);
+      loginBadge.textContent = text;
+      loginBadge.className = "badge " + cls;
+      onlineBadge.textContent = text;
+      onlineBadge.className = "badge " + cls;
     }
 
     function parseTimeToSec(val) {
@@ -367,29 +388,41 @@
     }
 
     function renderTelemetry(msg) {
-      const lines = Array.isArray(msg.lines) ? msg.lines : currentLines;
-      renderLines(lines, msg.line);
-
       const tel = msg.telemetry || {};
+      const lines = Array.isArray(msg.lines) ? msg.lines : (Array.isArray(tel.lines) ? tel.lines : currentLines);
+
+      const autoLine = pickFirstNonEmpty(
+        msg.line, tel.line, msg.active_line, tel.active_line, tel.detected_line
+      );
+      if (autoLine) currentLine = autoLine;
+      renderLines(lines, currentLine);
+
+      const autoDest = pickFirstNonEmpty(
+        msg.terminus, tel.terminus,
+        msg.direction, tel.direction,
+        msg.destination, tel.destination,
+        msg.route_name, tel.route_name,
+        msg.stop_name, tel.stop_name
+      );
+      if (!manualTerminusOverride && autoDest) {
+        currentTerminus = autoDest;
+      }
+
+      ledLine.textContent = currentLine || "---";
+      ledDest.textContent = currentTerminus || "OCZEKIWANIE NA GRĘ";
+
       const hofCount = tel.hof_count ?? 0;
       const linesCount = tel.lines_count ?? lines.length;
       const mapName = tel.detected_map || "brak";
       const running = tel.game_running ? "tak" : "nie";
 
-      if (msg.line) currentLine = String(msg.line);
-      const destCandidate = msg.terminus || tel.terminus || msg.direction || tel.direction || msg.stop_name || "";
-      if (destCandidate) currentTerminus = String(destCandidate);
-
-      ledLine.textContent = currentLine || "---";
-      ledDest.textContent = currentTerminus || "BRAK KIERUNKU";
-
-      if (msg.telemetry_available) {
-        stopNameEl.textContent = `${msg.line ?? "?"} — ${msg.stop_name ?? "?"}`;
+      if (msg.telemetry_available || (currentLine && msg.stop_name)) {
+        stopNameEl.textContent = `${currentLine || "?"} — ${msg.stop_name ?? "?"}`;
       } else {
         stopNameEl.textContent = msg.announcement || "Brak danych z .hof / gry";
       }
 
-      const nextStop = msg.next_stop_name || tel.next_stop_name || "—";
+      const nextStop = pickFirstNonEmpty(msg.next_stop_name, tel.next_stop_name) || "—";
       nextStopNameEl.textContent = `Następny przystanek: ${nextStop}`;
 
       telemetryMetaEl.textContent =
@@ -415,10 +448,11 @@
       ws.send(JSON.stringify({ type: "cmd", cmd, value }));
     }
 
-    function connectPin() {
+    function connectPin(ev) {
+      if (ev) ev.preventDefault();
       const pin = (pinInput.value || "").replace(/\D/g, "").slice(0, 6);
       if (pin.length !== 6) {
-        sessionMeta.textContent = "Podaj poprawny 6-cyfrowy PIN.";
+        loginMeta.textContent = "Podaj poprawny 6-cyfrowy PIN.";
         return;
       }
       localStorage.setItem("openomsi_last_pin", pin);
@@ -428,7 +462,9 @@
         ws = null;
       }
       joined = false;
-      setConnectedView(false, "łączenie...", "warn");
+      manualTerminusOverride = false;
+      setScreen(false, "łączenie...", "warn");
+      loginMeta.textContent = "Łączenie z przekaźnikiem...";
       ws = new WebSocket(RELAY_WS_URL);
 
       ws.onopen = () => {
@@ -442,17 +478,17 @@
 
         if (msg.type === "joined") {
           joined = true;
-          setConnectedView(true, msg.status || "online", "ok");
-          sessionMetaConnected.textContent = `${msg.exe || "openOMSI"} • focus: ${msg.focused ? "tak" : "nie"}`;
+          setScreen(true, msg.status || "online", "ok");
+          sessionMeta.textContent = `${msg.exe || "openOMSI"} • focus: ${msg.focused ? "tak" : "nie"}`;
           renderTelemetry({
             lines: msg.lines || [],
             telemetry: msg.telemetry || {},
             telemetry_available: false,
-            announcement: "Połączono. Oczekiwanie na przystanek...",
+            announcement: "Połączono. Oczekiwanie na dane z gry...",
           });
         } else if (msg.type === "state") {
           const isOk = msg.status === "active" || msg.status === "connected" || msg.status === "online";
-          setConnectedView(true, msg.status || "online", isOk ? "ok" : "warn");
+          setScreen(true, msg.status || "online", isOk ? "ok" : "warn");
           renderTelemetry({
             ...msg,
             lines: msg.lines || currentLines,
@@ -465,34 +501,44 @@
           ackLog.textContent = `Ostatnia komenda: ${msg.cmd} -> ${msg.ok ? "OK" : "ODRZUCONA"}`;
         } else if (msg.type === "session_closed") {
           joined = false;
-          setConnectedView(false, "rozłączono", "warn");
-          sessionMeta.textContent = `Sesja zakończona (${msg.reason || "agent"}).`;
+          setScreen(false, "rozłączono", "warn");
+          loginMeta.textContent = `Sesja zakończona (${msg.reason || "agent"}).`;
         } else if (msg.type === "error") {
           joined = false;
-          setConnectedView(false, "błąd", "err");
-          sessionMeta.textContent = `Błąd: ${msg.code}`;
+          setScreen(false, "błąd", "err");
+          loginMeta.textContent = `Błąd: ${msg.code}`;
         }
       };
 
       ws.onclose = () => {
         joined = false;
-        setConnectedView(false, "offline", "warn");
+        setScreen(false, "offline", "warn");
       };
     }
 
-    connectBtn.addEventListener("click", connectPin);
+    loginForm.addEventListener("submit", connectPin);
     disconnectBtn.addEventListener("click", () => {
       if (ws) ws.close();
       joined = false;
-      setConnectedView(false, "offline", "warn");
-      sessionMeta.textContent = "Rozłączono.";
+      manualTerminusOverride = false;
+      setScreen(false, "offline", "warn");
+      loginMeta.textContent = "Wylogowano.";
     });
 
     setLineBtn.addEventListener("click", () => {
-      if (!lineSelect.value) return;
-      currentLine = String(lineSelect.value);
+      const chosenLine = lineSelect.value || currentLine;
+      if (!chosenLine) return;
+      currentLine = String(chosenLine);
+      const customDest = terminusInput.value.trim();
+      if (customDest) {
+        currentTerminus = customDest;
+        manualTerminusOverride = true;
+      } else {
+        manualTerminusOverride = false;
+      }
       ledLine.textContent = currentLine;
-      sendCmd("set_line", lineSelect.value);
+      ledDest.textContent = currentTerminus || "OCZEKIWANIE NA GRĘ";
+      sendCmd("set_line", currentLine);
     });
     stopPrevBtn.addEventListener("click", () => sendCmd("stop_prev"));
     stopNextBtn.addEventListener("click", () => sendCmd("stop_next"));
