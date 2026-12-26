@@ -3,32 +3,34 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#0b1020" />
   <link rel="manifest" href="manifest.json" />
-  <title>Sterownik openOMSI</title>
+  <title>SRG-6000P — Sterownik openOMSI</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --panel-2: #162032;
-      --text: #f8fafc;
+      --bg: #0b1020;
+      --panel: #131b33;
+      --panel-2: #182240;
+      --text: #eef2ff;
       --muted: #94a3b8;
-      --accent: #38bdf8;
+      --accent: #0284c7;
+      --accent-border: #0369a1;
       --ok: #22c55e;
       --warn: #f59e0b;
       --err: #ef4444;
-      --border: #334155;
+      --early: #38bdf8;
+      --border: #2a3966;
     }
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 16px;
+      padding: 14px;
     }
     .app {
-      max-width: 560px;
+      max-width: 780px;
       margin: 0 auto;
       display: grid;
       gap: 12px;
@@ -43,6 +45,13 @@
       display: flex;
       gap: 8px;
       align-items: center;
+      flex-wrap: wrap;
+    }
+    .between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
       flex-wrap: wrap;
     }
     .badge {
@@ -60,7 +69,7 @@
       font: inherit;
       border-radius: 10px;
       border: 1px solid var(--border);
-      padding: 11px 12px;
+      padding: 10px 12px;
       background: var(--panel-2);
       color: var(--text);
     }
@@ -68,21 +77,42 @@
     button {
       cursor: pointer;
       font-weight: 600;
-      background: #0284c7;
-      border-color: #0369a1;
+      background: var(--accent);
+      border-color: var(--accent-border);
     }
-    button.secondary { background: #334155; border-color: #475569; }
+    button.secondary { background: #263459; border-color: var(--border); }
     button:active { transform: scale(0.98); }
     .grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
     }
-    .stop-box {
-      font-size: 18px;
-      font-weight: 700;
-      margin-top: 6px;
+    .srg-top {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
     }
+    .box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .big-course { font-size: 24px; font-weight: 800; letter-spacing: 0.4px; }
+    .clock { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .delta {
+      font-size: 28px;
+      font-weight: 900;
+      padding: 4px 12px;
+      border-radius: 10px;
+      display: inline-block;
+      font-variant-numeric: tabular-nums;
+    }
+    .delta.ok { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+    .delta.late { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+    .delta.early { background: rgba(56, 189, 248, 0.2); color: var(--early); }
+    .stop-box { font-size: 18px; font-weight: 700; margin-top: 6px; }
     .muted { color: var(--muted); font-size: 13px; margin-top: 4px; }
     .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--muted); }
   </style>
@@ -90,8 +120,11 @@
 <body>
   <div class="app">
     <div class="card">
-      <div class="row" style="justify-content: space-between;">
-        <strong>Sterownik openOMSI</strong>
+      <div class="between">
+        <div>
+          <div class="mono">SRG-6000P • OPENOMSI (BEZ GPS)</div>
+          <div id="courseHeader" class="big-course">BRAK KURSU</div>
+        </div>
         <span id="statusBadge" class="badge warn">offline</span>
       </div>
       <div class="row" style="margin-top: 10px;">
@@ -99,12 +132,29 @@
         <button id="connectBtn" type="button">Połącz</button>
         <button id="disconnectBtn" class="secondary" type="button">Rozłącz</button>
       </div>
-      <div id="sessionMeta" class="muted">Wpisz PIN widoczny na PC po uruchomieniu openOMSI lub folderu.</div>
+      <div id="sessionMeta" class="muted">Wpisz PIN widoczny na PC po uruchomieniu openOMSI Agent.</div>
+    </div>
+
+    <div class="card">
+      <div class="mono">CZAS I ODCHYŁKA (AUTOMATYCZNA Z GRY)</div>
+      <div class="srg-top">
+        <div class="box">
+          <div class="mono">CZAS GRY</div>
+          <div id="gameClock" class="clock">--:--:--</div>
+          <div id="scheduleClock" class="muted">Rozkład: --:--:--</div>
+        </div>
+        <div class="box">
+          <div class="mono">ODCHYŁKA</div>
+          <div style="margin-top: 4px;"><span id="deltaBox" class="delta ok">— s</span></div>
+          <div id="deltaMeta" class="muted">Oczekiwanie na czas gry i rozkład</div>
+        </div>
+      </div>
     </div>
 
     <div class="card">
       <div class="mono">TELEMETRIA / ROZKŁAD</div>
       <div id="stopName" class="stop-box">Brak danych z .hof / gry</div>
+      <div id="nextStopName" class="muted">Następny przystanek: —</div>
       <div id="telemetryMeta" class="muted">Oczekiwanie na snapshot lub pliki .hof...</div>
       <div class="row" style="margin-top: 10px;">
         <select id="lineSelect" style="flex: 1;">
@@ -141,7 +191,13 @@
     const connectBtn = document.getElementById("connectBtn");
     const disconnectBtn = document.getElementById("disconnectBtn");
     const sessionMeta = document.getElementById("sessionMeta");
+    const courseHeader = document.getElementById("courseHeader");
+    const gameClockEl = document.getElementById("gameClock");
+    const scheduleClockEl = document.getElementById("scheduleClock");
+    const deltaBoxEl = document.getElementById("deltaBox");
+    const deltaMetaEl = document.getElementById("deltaMeta");
     const stopNameEl = document.getElementById("stopName");
+    const nextStopNameEl = document.getElementById("nextStopName");
     const telemetryMetaEl = document.getElementById("telemetryMeta");
     const lineSelect = document.getElementById("lineSelect");
     const setLineBtn = document.getElementById("setLineBtn");
@@ -152,6 +208,67 @@
     let ws = null;
     let joined = false;
     let currentLines = [];
+    let gameTimeSec = null;
+    let scheduleTimeSec = null;
+    let lastGameTickTs = null;
+    let currentLine = "";
+    let currentTerminus = "";
+    let currentCourse = "";
+
+    function parseTimeToSec(val) {
+      if (typeof val === "number" && Number.isFinite(val)) {
+        return ((Math.floor(val) % 86400) + 86400) % 86400;
+      }
+      if (typeof val !== "string") return null;
+      const parts = val.trim().split(":").map(Number);
+      if (parts.length < 2 || parts.some(Number.isNaN)) return null;
+      const [h, m, s = 0] = parts;
+      return (((h * 3600 + m * 60 + s) % 86400) + 86400) % 86400;
+    }
+
+    function fmtSec(sec) {
+      if (sec === null || sec === undefined) return "--:--:--";
+      const s = ((Math.floor(sec) % 86400) + 86400) % 86400;
+      const hh = String(Math.floor(s / 3600)).padStart(2, "0");
+      const mm = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+      const ss = String(s % 60).padStart(2, "0");
+      return `${hh}:${mm}:${ss}`;
+    }
+
+    function renderClockAndDelta() {
+      let effectiveGameSec = gameTimeSec;
+      if (effectiveGameSec !== null && lastGameTickTs !== null) {
+        const elapsed = Math.max(0, (Date.now() - lastGameTickTs) / 1000);
+        effectiveGameSec = (effectiveGameSec + elapsed) % 86400;
+      }
+
+      gameClockEl.textContent = fmtSec(effectiveGameSec);
+      scheduleClockEl.textContent = `Rozkład: ${fmtSec(scheduleTimeSec)}`;
+
+      deltaBoxEl.className = "delta ok";
+      if (effectiveGameSec === null || scheduleTimeSec === null) {
+        deltaBoxEl.textContent = "— s";
+        deltaMetaEl.textContent = "Brak czasu gry lub rozkładu w telemetrii";
+        return;
+      }
+
+      let diff = Math.round(effectiveGameSec - scheduleTimeSec);
+      if (diff > 43200) diff -= 86400;
+      if (diff < -43200) diff += 86400;
+
+      if (diff > 15) {
+        deltaBoxEl.className = "delta late";
+        deltaBoxEl.textContent = `+${diff} s`;
+        deltaMetaEl.textContent = "Opóźnienie (automatycznie z gry)";
+      } else if (diff < -15) {
+        deltaBoxEl.className = "delta early";
+        deltaBoxEl.textContent = `${diff} s`;
+        deltaMetaEl.textContent = "Przyspieszenie (automatycznie z gry)";
+      } else {
+        deltaBoxEl.textContent = `${diff >= 0 ? "+" : ""}${diff} s`;
+        deltaMetaEl.textContent = "W rozkładzie (automatycznie z gry)";
+      }
+    }
 
     function setBadge(text, cls) {
       statusBadge.textContent = text;
@@ -173,6 +290,42 @@
       }
     }
 
+    function extractScheduleSec(msg, tel) {
+      const candidates = [
+        msg.schedule_time,
+        msg.scheduled_time,
+        msg.departure_time,
+        tel.schedule_time,
+        tel.scheduled_time,
+        tel.departure_time,
+      ];
+      for (const c of candidates) {
+        const parsed = parseTimeToSec(c);
+        if (parsed !== null) return parsed;
+      }
+      const stops = Array.isArray(msg.stops) ? msg.stops : (Array.isArray(tel.stops) ? tel.stops : []);
+      const idx = Number(msg.stop_index ?? tel.stop_index ?? 0);
+      const stopObj = stops[idx];
+      if (stopObj) {
+        return parseTimeToSec(stopObj.schedule_time ?? stopObj.time ?? stopObj.departure);
+      }
+      return null;
+    }
+
+    function extractGameSec(msg, tel) {
+      const candidates = [
+        msg.game_time,
+        msg.time_of_day_sec,
+        tel.game_time,
+        tel.time_of_day_sec,
+      ];
+      for (const c of candidates) {
+        const parsed = parseTimeToSec(c);
+        if (parsed !== null) return parsed;
+      }
+      return null;
+    }
+
     function renderTelemetry(msg) {
       const lines = Array.isArray(msg.lines) ? msg.lines : currentLines;
       renderLines(lines, msg.line);
@@ -183,13 +336,36 @@
       const mapName = tel.detected_map || "brak";
       const running = tel.game_running ? "tak" : "nie";
 
+      if (msg.line) currentLine = String(msg.line);
+      if (msg.terminus || tel.terminus) currentTerminus = String(msg.terminus || tel.terminus);
+      if (msg.course || tel.course) currentCourse = String(msg.course || tel.course);
+
+      courseHeader.textContent = currentLine
+        ? `${currentLine}${currentTerminus ? " — " + currentTerminus : ""}${currentCourse ? " (kurs " + currentCourse + ")" : ""}`
+        : "BRAK KURSU";
+
       if (msg.telemetry_available) {
         stopNameEl.textContent = `${msg.line ?? "?"} — ${msg.stop_name ?? "?"}`;
       } else {
         stopNameEl.textContent = msg.announcement || "Brak danych z .hof / gry";
       }
+
+      const nextStop = msg.next_stop_name || tel.next_stop_name || "—";
+      nextStopNameEl.textContent = `Następny przystanek: ${nextStop}`;
+
       telemetryMetaEl.textContent =
         `Linie: ${linesCount} | Pliki .hof: ${hofCount} | Mapa: ${mapName} | Gra w snapshot: ${running}`;
+
+      const parsedGame = extractGameSec(msg, tel);
+      if (parsedGame !== null) {
+        gameTimeSec = parsedGame;
+        lastGameTickTs = Date.now();
+      }
+      const parsedSched = extractScheduleSec(msg, tel);
+      if (parsedSched !== null) {
+        scheduleTimeSec = parsedSched;
+      }
+      renderClockAndDelta();
     }
 
     function sendCmd(cmd, value = null) {
@@ -238,6 +414,7 @@
         } else if (msg.type === "state") {
           setBadge(msg.status || "online", msg.status === "active" ? "ok" : "warn");
           renderTelemetry({
+            ...msg,
             lines: msg.lines || currentLines,
             telemetry: msg.telemetry || {},
             telemetry_available: Boolean(msg.line && msg.stop_name),
@@ -283,6 +460,8 @@
 
     const savedPin = localStorage.getItem("openomsi_last_pin");
     if (savedPin) pinInput.value = savedPin;
+
+    setInterval(renderClockAndDelta, 1000);
   </script>
 </body>
 </html>
