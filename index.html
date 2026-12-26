@@ -20,6 +20,9 @@
       --err: #ef4444;
       --early: #38bdf8;
       --border: #2a3966;
+      --led-bg: #090b08;
+      --led-amber: #ffb020;
+      --led-glow: rgba(255, 176, 32, 0.35);
     }
     *, *::before, *::after { box-sizing: border-box; }
     body {
@@ -82,6 +85,53 @@
     }
     button.secondary { background: #263459; border-color: var(--border); }
     button:active { transform: scale(0.98); }
+
+    /* Ukrycie PIN-u po zalogowaniu */
+    .auth-panel { display: block; }
+    .led-panel { display: none; }
+    body.is-connected .auth-panel { display: none; }
+    body.is-connected .led-panel { display: block; }
+
+    /* Wyświetlacz LED autobusu */
+    .led-board {
+      background: var(--led-bg);
+      border: 2px solid #2b261b;
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.85);
+    }
+    .led-line {
+      font-family: ui-monospace, Consolas, "Courier New", monospace;
+      font-size: clamp(32px, 7vw, 52px);
+      font-weight: 900;
+      line-height: 1;
+      color: var(--led-amber);
+      text-shadow: 0 0 14px var(--led-glow);
+      min-width: 84px;
+      text-align: center;
+      padding: 6px 12px;
+      border: 1px solid rgba(255, 176, 32, 0.35);
+      border-radius: 8px;
+      background: rgba(255, 176, 32, 0.06);
+    }
+    .led-dest {
+      font-family: ui-monospace, Consolas, "Courier New", monospace;
+      font-size: clamp(22px, 4.5vw, 36px);
+      font-weight: 800;
+      line-height: 1.1;
+      color: var(--led-amber);
+      text-shadow: 0 0 12px var(--led-glow);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     .srg-top {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -94,7 +144,6 @@
       border-radius: 12px;
       padding: 12px;
     }
-    .big-course { font-size: 24px; font-weight: 800; letter-spacing: 0.4px; }
     .clock { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
     .delta {
       font-size: 28px;
@@ -114,20 +163,30 @@
 </head>
 <body>
   <div class="app">
-    <div class="card">
+    <div class="card auth-panel">
       <div class="between">
-        <div>
-          <div class="mono">SRG-6000P • OPENOMSI (BEZ GPS)</div>
-          <div id="courseHeader" class="big-course">BRAK KURSU</div>
-        </div>
-        <span id="statusBadge" class="badge warn">offline</span>
+        <strong>SRG-6000P • Logowanie PIN</strong>
+        <span id="statusBadgeOffline" class="badge warn">offline</span>
       </div>
       <div class="row" style="margin-top: 10px;">
         <input id="pinInput" type="text" inputmode="numeric" maxlength="6" placeholder="6-cyfrowy PIN" />
         <button id="connectBtn" type="button">Połącz</button>
-        <button id="disconnectBtn" class="secondary" type="button">Rozłącz</button>
       </div>
       <div id="sessionMeta" class="muted">Wpisz PIN widoczny na PC po uruchomieniu openOMSI Agent.</div>
+    </div>
+
+    <div class="card led-panel">
+      <div class="between" style="margin-bottom: 10px;">
+        <div class="row">
+          <span id="statusBadgeOnline" class="badge ok">online</span>
+          <span id="sessionMetaConnected" class="mono">Połączono</span>
+        </div>
+        <button id="disconnectBtn" class="secondary" type="button">Rozłącz</button>
+      </div>
+      <div class="led-board" aria-label="Wyświetlacz LED autobusu">
+        <div id="ledLine" class="led-line">---</div>
+        <div id="ledDest" class="led-dest">BRAK KIERUNKU</div>
+      </div>
     </div>
 
     <div class="card">
@@ -168,12 +227,15 @@
   <script>
     const RELAY_WS_URL = "wss://openomsimods.onrender.com/ws/client";
 
-    const statusBadge = document.getElementById("statusBadge");
+    const statusBadgeOffline = document.getElementById("statusBadgeOffline");
+    const statusBadgeOnline = document.getElementById("statusBadgeOnline");
     const pinInput = document.getElementById("pinInput");
     const connectBtn = document.getElementById("connectBtn");
     const disconnectBtn = document.getElementById("disconnectBtn");
     const sessionMeta = document.getElementById("sessionMeta");
-    const courseHeader = document.getElementById("courseHeader");
+    const sessionMetaConnected = document.getElementById("sessionMetaConnected");
+    const ledLine = document.getElementById("ledLine");
+    const ledDest = document.getElementById("ledDest");
     const gameClockEl = document.getElementById("gameClock");
     const scheduleClockEl = document.getElementById("scheduleClock");
     const deltaBoxEl = document.getElementById("deltaBox");
@@ -195,7 +257,14 @@
     let lastGameTickTs = null;
     let currentLine = "";
     let currentTerminus = "";
-    let currentCourse = "";
+
+    function setConnectedView(connected, statusText = "online", cls = "ok") {
+      document.body.classList.toggle("is-connected", connected);
+      statusBadgeOffline.textContent = statusText;
+      statusBadgeOffline.className = "badge " + cls;
+      statusBadgeOnline.textContent = statusText;
+      statusBadgeOnline.className = "badge " + cls;
+    }
 
     function parseTimeToSec(val) {
       if (typeof val === "number" && Number.isFinite(val)) {
@@ -252,11 +321,6 @@
       }
     }
 
-    function setBadge(text, cls) {
-      statusBadge.textContent = text;
-      statusBadge.className = "badge " + cls;
-    }
-
     function renderLines(lines, activeLine) {
       if (!Array.isArray(lines)) return;
       currentLines = lines;
@@ -274,12 +338,8 @@
 
     function extractScheduleSec(msg, tel) {
       const candidates = [
-        msg.schedule_time,
-        msg.scheduled_time,
-        msg.departure_time,
-        tel.schedule_time,
-        tel.scheduled_time,
-        tel.departure_time,
+        msg.schedule_time, msg.scheduled_time, msg.departure_time,
+        tel.schedule_time, tel.scheduled_time, tel.departure_time,
       ];
       for (const c of candidates) {
         const parsed = parseTimeToSec(c);
@@ -296,10 +356,8 @@
 
     function extractGameSec(msg, tel) {
       const candidates = [
-        msg.game_time,
-        msg.time_of_day_sec,
-        tel.game_time,
-        tel.time_of_day_sec,
+        msg.game_time, msg.time_of_day_sec,
+        tel.game_time, tel.time_of_day_sec,
       ];
       for (const c of candidates) {
         const parsed = parseTimeToSec(c);
@@ -319,12 +377,11 @@
       const running = tel.game_running ? "tak" : "nie";
 
       if (msg.line) currentLine = String(msg.line);
-      if (msg.terminus || tel.terminus) currentTerminus = String(msg.terminus || tel.terminus);
-      if (msg.course || tel.course) currentCourse = String(msg.course || tel.course);
+      const destCandidate = msg.terminus || tel.terminus || msg.direction || tel.direction || msg.stop_name || "";
+      if (destCandidate) currentTerminus = String(destCandidate);
 
-      courseHeader.textContent = currentLine
-        ? `${currentLine}${currentTerminus ? " — " + currentTerminus : ""}${currentCourse ? " (kurs " + currentCourse + ")" : ""}`
-        : "BRAK KURSU";
+      ledLine.textContent = currentLine || "---";
+      ledDest.textContent = currentTerminus || "BRAK KIERUNKU";
 
       if (msg.telemetry_available) {
         stopNameEl.textContent = `${msg.line ?? "?"} — ${msg.stop_name ?? "?"}`;
@@ -371,7 +428,7 @@
         ws = null;
       }
       joined = false;
-      setBadge("łączenie...", "warn");
+      setConnectedView(false, "łączenie...", "warn");
       ws = new WebSocket(RELAY_WS_URL);
 
       ws.onopen = () => {
@@ -385,8 +442,8 @@
 
         if (msg.type === "joined") {
           joined = true;
-          setBadge(msg.status || "online", "ok");
-          sessionMeta.textContent = `Połączono z PIN ${msg.pin} (${msg.exe || "openOMSI"}, focus: ${msg.focused ? "tak" : "nie"})`;
+          setConnectedView(true, msg.status || "online", "ok");
+          sessionMetaConnected.textContent = `${msg.exe || "openOMSI"} • focus: ${msg.focused ? "tak" : "nie"}`;
           renderTelemetry({
             lines: msg.lines || [],
             telemetry: msg.telemetry || {},
@@ -394,7 +451,8 @@
             announcement: "Połączono. Oczekiwanie na przystanek...",
           });
         } else if (msg.type === "state") {
-          setBadge(msg.status || "online", msg.status === "active" ? "ok" : "warn");
+          const isOk = msg.status === "active" || msg.status === "connected" || msg.status === "online";
+          setConnectedView(true, msg.status || "online", isOk ? "ok" : "warn");
           renderTelemetry({
             ...msg,
             lines: msg.lines || currentLines,
@@ -407,17 +465,18 @@
           ackLog.textContent = `Ostatnia komenda: ${msg.cmd} -> ${msg.ok ? "OK" : "ODRZUCONA"}`;
         } else if (msg.type === "session_closed") {
           joined = false;
-          setBadge("rozłączono", "warn");
+          setConnectedView(false, "rozłączono", "warn");
           sessionMeta.textContent = `Sesja zakończona (${msg.reason || "agent"}).`;
         } else if (msg.type === "error") {
-          setBadge("błąd", "err");
+          joined = false;
+          setConnectedView(false, "błąd", "err");
           sessionMeta.textContent = `Błąd: ${msg.code}`;
         }
       };
 
       ws.onclose = () => {
         joined = false;
-        setBadge("offline", "warn");
+        setConnectedView(false, "offline", "warn");
       };
     }
 
@@ -425,12 +484,14 @@
     disconnectBtn.addEventListener("click", () => {
       if (ws) ws.close();
       joined = false;
-      setBadge("offline", "warn");
+      setConnectedView(false, "offline", "warn");
       sessionMeta.textContent = "Rozłączono.";
     });
 
     setLineBtn.addEventListener("click", () => {
       if (!lineSelect.value) return;
+      currentLine = String(lineSelect.value);
+      ledLine.textContent = currentLine;
       sendCmd("set_line", lineSelect.value);
     });
     stopPrevBtn.addEventListener("click", () => sendCmd("stop_prev"));
